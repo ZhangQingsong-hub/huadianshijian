@@ -1,0 +1,66 @@
+# ========================================
+# 花点时间 - Docker Compose 部署
+# 使用: docker compose up -d
+# ========================================
+
+services:
+  # ---- MySQL 数据库 ----
+  mysql:
+    image: mysql:8.0
+    container_name: huadian-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-Flower@2024}
+      MYSQL_DATABASE: huadianshijian
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql  # 自动导入数据
+    ports:
+      - "3307:3306"  # 映射到 3307 避免冲突
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---- Go 后端 API ----
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: huadian-backend
+    restart: always
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-Flower@2024}
+      DB_NAME: huadianshijian
+      JWT_SECRET: ${JWT_SECRET:-flower-time-2024-secret}
+      SERVER_PORT: "8080"
+    volumes:
+      - ./backend/uploads:/app/uploads
+    expose:
+      - "8080"
+
+  # ---- Nginx + 前端 ----
+  frontend:
+    build:
+      context: ./frontend-new
+      dockerfile: Dockerfile
+    container_name: huadian-frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    volumes:
+      - ./backend/uploads:/usr/share/nginx/html/uploads
+
+volumes:
+  mysql_data:

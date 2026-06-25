@@ -1,0 +1,31 @@
+# 环境变量（含密码）
+.env
+
+# 构建产物
+*.exe
+*.exe~
+backend/main
+backend/main_linux
+backend/main_arm64
+frontend-new/dist
+
+# 依赖
+node_modules/
+
+# 上传文件
+backend/uploads/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# 部署包
+*.tar.gz
+
+# Claude
+.claude/
+
+# 系统文件
+.DS_Store
+Thumbs.db
